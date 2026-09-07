@@ -12,12 +12,12 @@
 ## 技术栈
 
 - Expo ~57(React Native + TypeScript)+ expo-router
-- 共享层 `@lieshoucloud/{contract-api,contract-types,contract-config,core-web}` 经 `open/` submodule 挂载 [lieshou-cloud-web](https://github.com/HUNTERCAT-DIGITAL/lieshou-cloud-web)
+- 共享层 `@lieshoucloud/{contract-api,contract-types,contract-config,core-web}` 经 `open/` submodule 挂载 [lieshou-cloud-web](https://gitlab.ts.huntercat.cn/huntercat-digital/lieshou-cloud-web)
 
 ## 快速开始
 
 ```bash
-git clone git@github.com:HUNTERCAT-DIGITAL/lieshou-mobile.git
+git clone ssh://git@gitlab.ts.huntercat.cn:2222/huntercat-digital/lieshou-app-mobile.git
 git submodule update --init --recursive   # 拉 open/(lieshou-cloud-web 共享包)
 pnpm install
 pnpm start                                # Expo dev server
@@ -52,10 +52,10 @@ pnpm start                                # Expo dev server
 
 ## 关联仓库
 
-- 共享层(开源):`HUNTERCAT-DIGITAL/lieshou-cloud-web`
-- 后端底座(开源):`HUNTERCAT-DIGITAL/lieshou-cloud`
+- 共享层(开源):`https://gitlab.ts.huntercat.cn/huntercat-digital/lieshou-cloud-web`
+- 后端底座(开源):`https://gitlab.ts.huntercat.cn/huntercat-digital/lieshou-cloud`
 - 其他端(开源):`lieshou-cloud-admin-web` · `lieshou-cloud-desktop` · `lieshou-cloud-mini-program`
-- 商业主仓:`HUNTERCAT-DIGITAL/lieshou-cloud-pro`
+- 商业主仓:`https://gitlab.ts.huntercat.cn/huntercat-digital/lieshou-cloud-pro`
 
 ## License
 

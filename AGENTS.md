@@ -5,7 +5,7 @@
 ## 项目身份
 - 名称: lieshou-mobile（@lieshoucloud/mobile-app）
 - 类型: 移动端（Expo 57 + React Native 0.86 + expo-router 文件路由 + zustand）
-- 仓库: github.com/HUNTERCAT-DIGITAL/lieshou-mobile（默认分支 main，已切 SSH 协议）
+- 仓库: gitlab.ts.huntercat.cn/huntercat-digital/lieshou-mobile（默认分支 main，已切 SSH 协议）
 - 技术栈: Expo ~57 · RN 0.86 · React 19 · TypeScript strict · jest-expo · pnpm workspace
 
 ## 架构速览
