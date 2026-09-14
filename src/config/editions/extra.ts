@@ -4,8 +4,8 @@
  * 独立仓库（无客户仓）：占位（空数组），行为与通用版完全一致；
  * 客户仓 deploy:prepare 会覆盖本文件注入 PORTAL / EXTRA_TABS / EXTRA_HIDDEN / BRAND / API_BASE / TENANT_CODE / PRIMARY_COLOR / PROFILE_HOME。
  *
- * 类型契约：ClientTab / BrandConfig 来自 @lieshoucloud/core-web；EditionPortal 来自 contract-types
- * （共享，禁止客户仓重新定义）。
+ * 类型契约：ClientTab / BrandConfig 来自 @lieshoucloud/core-web；EditionPortal 来自 contract-types；
+ * ProfileHomeProps 来自 ./profile-home（三者共享，禁止客户仓重新定义）。
  */
 import type { ComponentType } from "react";
 import type { ClientTab, BrandConfig } from "@lieshoucloud/core-web";

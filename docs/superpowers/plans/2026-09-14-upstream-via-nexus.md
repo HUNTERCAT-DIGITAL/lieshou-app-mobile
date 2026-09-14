@@ -10,6 +10,8 @@
 
 **关联：** `huntercat-ai-kit/docs/superpowers/plans/2026-09-12-upstream-release-system.md` W3「评估『超仓 `open/*` + `pnpm-workspace.yaml`』是否冗余」即本计划。
 
+**执行状态（2026-09-14）**：Task 0 已完成（`26ac54a` + `54a644d` + 注释补充）——详见「执行记录」。
+
 ---
 
 ## 现状（2026-09-14 实测，含证据）
@@ -536,8 +538,10 @@ Expected: 装成功；lock 中无 `open/` 链接项
 ```bash
 NODE_EXTRA_CA_CERTS=/home/weilai/.nexus-ca/caddy-root.crt pnpm run typecheck   # → 0 error
 NODE_EXTRA_CA_CERTS=/home/weilai/.nexus-ca/caddy-root.crt pnpm run test        # → 2 passed
-NODE_EXTRA_CA_CERTS=/home/weilai/.nexus-ca/caddy-root.crt pnpm run lint        # → 0 error
+NODE_EXTRA_CA_CERTS=/home/weilai/.nexus-ca/caddy-root.crt pnpm run lint        # ⚠️ baseline 本来就红
 ```
+
+> ⚠️ `pnpm lint` 在切之前的 baseline 就 exit 1（`babel-transformer.js:21 no-undef __dirname`，`0abf27a` 引入）。本计划的 lint 门只能是「**不新增** error/warning」，别把它当作变绿的验收项；要真绿得另开一个修 `babel-transformer.js` 的小任务。
 
 - [ ] **Step 3: 打包实测（本计划最大风险点）**
 
@@ -570,5 +574,22 @@ Expected: 成功产出。**这一步验证 Metro 能否转译 `node_modules` 里
 
 - [ ] 4 个包在 npm-hosted 可匿名解析：`contract-config@0.1.0` / `contract-api@0.2.0` / `core-web@0.1.0` / `ui-native@0.1.0`
 - [ ] 本仓 `git submodule status` 无输出；`grep -r open/ tsconfig.json pnpm-workspace.yaml package.json` 无命中
-- [ ] 本仓 `pnpm install && typecheck && test && lint && build` 全绿（无 submodule、纯 Nexus 安装）
+- [ ] 本仓 `pnpm install && typecheck && test && build` 全绿（无 submodule、纯 Nexus 安装），`pnpm lint` **不新增**报错
 - [ ] ai-kit 的 W3 条目已勾选并链接本计划
+
+## 执行记录 / 附随跟进项
+
+### Task 0（已完成）
+- `26ac54a`：`PROFILE_HOME` 注入槽 + generic 回落卡片；`app/(main)/about.tsx` 去客户端包硬编码。
+- `54a644d`：review 发现「契约不能声明在会被 prepare 整份覆盖的 `extra.ts` 里」→ 新建 `src/config/editions/profile-home.ts` 存 `ProfileHomeProps`，`extra.ts` 只 `import type`。
+- 证据：`pnpm run typecheck` exit 0；`pnpm run test` 2 passed；`npx eslint 'app/(main)/about.tsx' src/config/editions/` exit 0。
+
+### ⚠️ 跟随项 A：客户交付仓的 prepare 模板必须同步（否则静默退化）
+各客户交付仓 `deploy/prepare.mjs` 的 mobile 段目前只生成 `EXTRA_TABS / EXTRA_HIDDEN / BRAND / API_BASE / PRIMARY_COLOR`（实测 7 个交付仓 `PROFILE_HOME`/`PORTAL`/`TENANT_CODE` 命中为 0）。后果：prepare 一跑就把 `extra.ts` 整份覆盖 → `PROFILE_HOME` 导出消失，`about.tsx` 的 import 断（TS2305，编译期会响）或静默掉进通用回落卡片（「我的」tab 从个人驾驶舱退化为一张卡片）。
+**动作**：客户仓 mobile 段补 `export const PROFILE_HOME`（从 `./profile-home` import 契约，不得重新定义类型）与 `PORTAL` / `TENANT_CODE`，并加一条 prepare 后 `pnpm typecheck` 的断言。
+
+### ⚠️ 跟随项 B：pre-existing 客户标识残留（与本计划无关，但会被 client-guard `--tree` 扫到）
+`app/_layout.tsx` 4 处 + `app/portal.tsx` 1 处（历史提交引入）。按 `--range` 推送不受影响；若该仓接上 `--tree` 门禁会红。建议单独立项清理（`app/_layout.tsx` 那段行业包 `require` 的 try/catch 属旧的同类装配点写法，可一并考虑搬到槽位）。
+
+### ⚠️ 跟随项 C：`pnpm lint` 的 pre-existing 红
+`babel-transformer.js:21 no-undef __dirname`（`0abf27a`）。与本计划无关，但 Task 8 的 lint 门要按「不新增」口径判。
