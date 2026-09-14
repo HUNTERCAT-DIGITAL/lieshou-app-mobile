@@ -4,7 +4,6 @@
  * 身份卡 + 今日驾驶舱数据 + 个人空间导航 + 关于/版本收底；退出登录与品牌 props 由本薄壳从
  * authStore/edition 注入（客户包零 core-web 依赖）。
  * generic 无注入时回落端默认卡片。
- * 历史「检查后端连通性」诊断下移至 ProfileHome「关于本应用」区外（dev 工具）。
  */
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,11 +11,11 @@ import { useRouter } from 'expo-router';
 import { useAuthStore } from '@lieshoucloud/core-web';
 import { useTheme } from '@lieshoucloud/ui-native/rn';
 
-const CANVAS = '#f3f6fa';
-
 import { getEdition } from '../../src/config/editions';
 import { APP_VERSION } from '../../src/config/version';
 import { PROFILE_HOME } from '../../src/config/editions/extra';
+
+const CANVAS = '#f3f6fa';
 
 export default function AboutPage() {
   const router = useRouter();
