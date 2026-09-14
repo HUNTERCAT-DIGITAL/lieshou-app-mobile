@@ -78,9 +78,20 @@ Expected: FAIL，`TS2307 @lieshoucloud/<client>/mobile` + `TS6133 theme`
 
 ```ts
 import type { ComponentType } from "react";
+import type { CurrentUser } from "@lieshoucloud/contract-types/business/auth";
 
-/** 个人驾驶舱（L3 个人域）：客户仓 prepare 注入；generic 回落端默认卡片 */
-export const PROFILE_HOME: ComponentType<Record<string, never>> | undefined = undefined;
+/** 个人驾驶舱（L3 个人域）的 props 契约（客户包实现方对齐此签名） */
+export interface ProfileHomeProps {
+  user?: CurrentUser;
+  brandName: string;
+  companyName?: string;
+  version: string;
+  editionId: string;
+  onLogout: () => void;
+}
+
+/** 个人驾驶舱：客户仓 prepare 注入实现；generic 回落端默认卡片 */
+export const PROFILE_HOME: ComponentType<ProfileHomeProps> | undefined = undefined;
 ```
 
 - [ ] **Step 3: `about.tsx` 改用注入槽 + 删死代码**
@@ -91,13 +102,33 @@ export const PROFILE_HOME: ComponentType<Record<string, never>> | undefined = un
 import { PROFILE_HOME } from '../../src/config/editions/extra';
 ```
 
-把原 `<ProfileHome ... />` 渲染处改为：
+把原 `<ProfileHome ... />` 渲染处改为（generic 回落一个最小卡片，沿用 `edition` 已有的品牌信息）：
 
 ```tsx
-{PROFILE_HOME ? <PROFILE_HOME /> : <Text style={{ color: theme.colors.outline }}>个人驾驶舱：由客户包注入</Text>}
+{PROFILE_HOME ? (
+  <PROFILE_HOME
+    user={user ?? undefined}
+    brandName={edition.brandName}
+    companyName={edition.companyName ?? edition.slogan}
+    version={APP_VERSION}
+    editionId={edition.id}
+    onLogout={() => void handleLogout()}
+  />
+) : (
+  <View style={styles.fallback}>
+    <Text style={{ color: theme.colors.onSurface, fontSize: 18 }}>{edition.brandName}</Text>
+    <Text style={{ color: theme.colors.outline }}>{user?.username ?? '未登录'} · v{APP_VERSION}</Text>
+    <Pressable onPress={() => void handleLogout()}>
+      <Text style={{ color: theme.colors.primary }}>退出登录</Text>
+    </Pressable>
+  </View>
+)}
 ```
 
-并删掉第 22 行未使用的 `const theme = useTheme();`（若 Step 3 的新分支用到 `theme` 则保留）。
+并在 `styles` 里加 `fallback: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }`；
+按需补 `View` / `Text` / `Pressable` 的 `react-native` import。
+
+> `theme` 因此仍被使用，`TS6133` 自然消失；若确实变成未使用才删。
 
 - [ ] **Step 4: 验证**
 
