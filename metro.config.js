@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 
 const projectRoot = __dirname;
-const monorepoRoot = projectRoot; // 独立仓库：根即 monorepo 根（open/ submodule）
+const monorepoRoot = projectRoot; // 独立仓库：根即 monorepo 根
 
 const config = getDefaultConfig(projectRoot);
 

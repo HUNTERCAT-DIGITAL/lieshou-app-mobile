@@ -9,10 +9,10 @@
 - 技术栈: Expo ~57 · RN 0.86 · React 19 · TypeScript strict · jest-expo · pnpm workspace
 
 ## 架构速览
-通用版开源移动端，客户/行业能力经「装配点」注入，业务逻辑上收 `open/core-web`：
+通用版开源移动端，客户/行业能力经「装配点」注入，业务逻辑上收 `@lieshoucloud/core-web`：
 - `app/` expo-router 路由（login + (main) 工作台，导航由 workbench 配置驱动）
 - `src/services/` 业务 API 封装（走 contract-api `request`）；`src/stores/auth` = core-web re-export
-- `open/` 8 个 submodule，**实际用到 5 个**：`contract-api`（HTTP 客户端，401 单飞 refresh）、`contract-types`（契约）、`contract-config`（resolveApiBase）、`ui-native`（移动端组件，`rn` 子路径，**未在 package.json 声明**，靠 tsconfig paths + workspace 链接兜着）、`core-web`（业务核心层：features/auth+approval+workbench、ports/api+navigation+storage）；`ui` / `hooks` / `i18n` 本仓零 import（纯死重，待清）
+- 共享层(内网 Nexus 版本依赖)：`contract-api`（HTTP 客户端，401 单飞 refresh）、`contract-types`（契约）、`contract-config`（resolveApiBase）、`ui-native`（RN 主题与组件）、`core-web`（业务核心层：features/auth+approval+workbench、ports/api+navigation+storage）、`i18n`
 - 端口-适配器：`app/_layout.tsx` `configureCore` 注入 Expo 实现（router/fetch/token）
 - 客户能力装配槽 `src/config/editions/extra.ts`（EXTRA_TABS/EXTRA_HIDDEN/BRAND/PORTAL/API_BASE/TENANT_CODE/PRIMARY_COLOR/PROFILE_HOME/INDUSTRY_INIT），客户仓 deploy:prepare 生成
 
@@ -26,10 +26,10 @@
 - 导航/图标：Tab 图标用 MaterialCommunityIcons 矢量，禁 emoji
 - **iOS 真机联调**（iPad/iPhone）踩坑 + 调试通道 → `docs/ios-device-debug.md`（ATS 覆盖陷阱 / React-Core-prebuilt 下 ip.txt 失效 / headless 签名 / hermes 走阿里云 maven）
 
-## Submodule 维护纪律（2026-09-10 固化）
-- `open/*` 5 个共享仓，SSH 协议（HTTPS 被网络阻断 TLS 失败）
-- 改共享仓：在 submodule 内提交 → push 到对应仓 main（先 fetch+rebase）→ 本仓 bump pin（`git add open/<x> && git commit`）分两个提交
-- 开工先 `git submodule update --init --recursive` + `git submodule status` 查漂移
+## 共享层升级纪律（2026-09-14 起：内网 Nexus）
+- 共享包 `@lieshoucloud/*` 自 2026-09-14 起从内网 Nexus 以**版本依赖**消费（`.npmrc` 锁 scope registry），不再有 `open/*` submodule、不再用 `workspace:*`
+- 升级流程：共享仓打 `vX.Y.Z` tag → CI 发 `npm-hosted` → 本仓改 `package.json` 版本号 + `pnpm install` 重生成 lockfile
+- 本机装依赖前置：`export NODE_EXTRA_CA_CERTS=<caddy-root.crt>`（node 不读系统信任库）
 - core-web 改动后 `codegraph sync` 刷新索引
 
 ## API 基址约定（2026-09-10 治本）
