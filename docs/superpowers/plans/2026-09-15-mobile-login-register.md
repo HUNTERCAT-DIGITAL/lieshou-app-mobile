@@ -12,6 +12,32 @@
 
 ---
 
+## 执行进度（subagent-driven · 每任务：实现 → spec 审查 → 质量审查）
+
+**已完成（全部两阶段审查通过、提交在本地分支、未 push）**
+
+| Task | 提交 | 分支/仓 | 修复轮 |
+|---|---|---|---|
+| 1 store `register`/`loginWithCode` | `a1664e3` → `4bab76b` → `7174747` | `open/core-web` `feat/mobile-auth-actions` | 补 `await fetchMe` 语义 + 测试锁语义 |
+| 2 `useSendCode` | `8a69f22` → `445126e` | 同上 | 锁「归零停表」+ 同 tick ceiling 注释 |
+| 3 `EXPO_PUBLIC_TENANT_CODE` | `802ecd0` → `c110936` | `mobile` `feat/mobile-login-register` | 补「extra.ts 层」层级断言（原断言提交态恒真） |
+| 4 校验/错误文案纯函数 | `3e1e766` → `ee1ef7d` | 同上 | **错误码改从 `message` 抓真码**（`e.code` 恒为 `INVALID_CREDENTIALS`；`INVALID_CODE` 不存在） |
+| 5 抽 `homeHref()` | `b90f9fe` → `c7f8f19` → `eaf7799` | 同上 | 断言改模块 mock 造确定性场景（提交态判别力） |
+| 6 注册页 `app/register.tsx` | `a42bc71` → `295df60` → `8150fc7`（+`5b057ae` 回填计划） | 同上 | 发码错误 stale closure + 键盘避让 + 图标色/input 高度对齐 |
+
+**未完成**：Task 7（登录页收口 + 登录侧错误码）· Task 8（generic 开关）· Task 9（真机验收）· Task 10（两个 MR + pin bump）
+
+**续跑须知（实测踩过的坑）**
+
+1. 测试命令**必须**带 `NODE_ENV=test`：本机 shell 是 `NODE_ENV=production` → React 走 production bundle（`React.act is not a function`）且 `babel-preset-expo` 会把 `EXPO_PUBLIC_*` **静态内联成字面量**（测试里改 `process.env` 无效）。core-web 用 `pnpm test -- <path>`，mobile 用 `pnpm jest <path>`。
+2. 工作区 `src/config/editions/extra.ts` 是 prepare 生成的**旧槽位版本**（缺 `PROFILE_HOME`/`INDUSTRY_INIT`）→ 全量 `tsc` 会报这 2 条**既有**错；在交付/模板仓跑 `node deploy/prepare.mjs` 可重生成。
+3. `mobile` 仓记录的 `open/core-web` pin（`4653cea`）**不含本次改动** → 干净检出编译不过（`useSendCode` 解析不到）。Task 10 必须 bump pin。
+4. 真机联调环境（当时可用）：win 上常驻 adb server + `adb reverse 8082/9000`；本机 `ssh -R 127.0.0.1:8082/9000` 隧道（win 侧 `iwr` 200）；Metro `npx expo start --port 8082`；后端日志在 `~/tmp/dev-logs/{user,auth,gateway}.log`，验证码取 `grep -a 'LSCP-CODE' ~/tmp/dev-logs/user.log | tail -1`；demo 租户 `default`（`POST /api/auth/tenant-options` 实测）。
+
+**Task 6 复审遗留（全为可选，未做）**：M1 `field` 高度 52→50（与登录页 2px 差）；M2 `error` 用 `STATUS_COLORS.error`、按钮字/loading 用 `theme.colors.onPrimary`（客户浅色主色时更稳）；M5 `app/_layout.tsx` 登记 `register` 路由 + 更新过期头注释；M3/M4/M6 建议不动。
+
+---
+
 ## 文件结构（先锁边界）
 
 | 文件 | 责任 |
