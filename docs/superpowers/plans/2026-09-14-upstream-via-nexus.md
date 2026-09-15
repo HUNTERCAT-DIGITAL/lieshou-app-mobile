@@ -584,9 +584,38 @@ Expected: 成功产出。**这一步验证 Metro 能否转译 `node_modules` 里
 - `54a644d`：review 发现「契约不能声明在会被 prepare 整份覆盖的 `extra.ts` 里」→ 新建 `src/config/editions/profile-home.ts` 存 `ProfileHomeProps`，`extra.ts` 只 `import type`。
 - 证据：`pnpm run typecheck` exit 0；`pnpm run test` 2 passed；`npx eslint 'app/(main)/about.tsx' src/config/editions/` exit 0。
 
-### ⚠️ 跟随项 A：客户交付仓的 prepare 模板必须同步（否则静默退化）
-各客户交付仓 `deploy/prepare.mjs` 的 mobile 段目前只生成 `EXTRA_TABS / EXTRA_HIDDEN / BRAND / API_BASE / PRIMARY_COLOR`（实测 7 个交付仓 `PROFILE_HOME`/`PORTAL`/`TENANT_CODE` 命中为 0）。后果：prepare 一跑就把 `extra.ts` 整份覆盖 → `PROFILE_HOME` 导出消失，`about.tsx` 的 import 断（TS2305，编译期会响）或静默掉进通用回落卡片（「我的」tab 从个人驾驶舱退化为一张卡片）。
-**动作**：客户仓 mobile 段补 `export const PROFILE_HOME`（从 `./profile-home` import 契约，不得重新定义类型）与 `PORTAL` / `TENANT_CODE`，并加一条 prepare 后 `pnpm typecheck` 的断言。
+### Task 0B（上游仓去客户化）已完成
+`6f2af12` + `0f05741` + `d7994f7`（同一分支）：
+- `app/_layout.tsx`：硬编码 `require('@lieshoucloud/<client>/industry')` + `initIotApi` + try/catch **整段删除**，改为 `INDUSTRY_INIT?.(api)`；`extra.ts` 新增 `INDUSTRY_INIT: ((api: ApiClient) => void) | undefined`。顺带修掉一个潜伏缺陷：原注释自称「非字面量 require」，实际是**字面量**，Metro 会静态解析 → generic 仓根本 bundle 不了（try/catch 只拦运行时不拦打包）。
+- `app/portal.tsx`：门户兜底功能卡从客户行业业务改为中性通用平台能力（待办审批/工作台/通讯录/消息通知，四条均对得上 core-web 的 approval/workbench/contact/notification 真实能力）。
+- `.gitignore` / `AGENTS.md` / `README.md` / 注释：中性化；删掉 README 里两个**不存在的文件**引用（`src/config/industry.ts`、`src/config/workbench.ts`）。
+- 证据：`pnpm run typecheck` exit 0；`pnpm run test` 2 passed；`npx eslint app src` 0 error；`guard-client-content.mjs --tree HEAD` 由 **1 处 hard 命中 → 0**；`git grep -nE '@lieshoucloud/(legalmind|dwjk|jiangcai|xiehui)'` 零命中。
+
+### ⚠️ 跟随项 A：客户交付仓的 prepare 模板必须同步（否则编译期报错 / 静默退化）
+各客户交付仓 `deploy/prepare.mjs` 的 mobile 段目前只生成 `EXTRA_TABS / EXTRA_HIDDEN / BRAND / API_BASE / PRIMARY_COLOR`（实测 7 个交付仓 `PROFILE_HOME` / `INDUSTRY_INIT` / `PORTAL` / `TENANT_CODE` 命中为 0）。由于 prepare 会把 `src/config/editions/extra.ts` **整份覆盖**，后果分两种：
+
+| 缺失的槽位 | 后果 |
+| --- | --- |
+| `PROFILE_HOME`、`INDUSTRY_INIT` | **编译期显式失败**（`app/_layout.tsx` / `about.tsx` 是具名 import，`tsc` 报 TS2305）——这是期望的「漏注入 = 大声失败」 |
+| 导出了但值为 `undefined`（模板写错值而非漏字段） | 静默跳过对应能力（上游无法区分「generic 构建」与「客户忘了注入」，此判断属客户仓 CI 责任） |
+| `PORTAL` / `TENANT_CODE` | 静默回落 generic 默认（数据槽，无编译期约束） |
+
+**动作**：客户仓 mobile 段补 `export const PROFILE_HOME`（从 `./profile-home` import 契约，不得重新定义类型）与 `export const INDUSTRY_INIT`，并加一条 prepare 后 `pnpm typecheck` 的断言。
+
+参考实现形状（客户仓生成文件里）：
+```ts
+import type { ApiClient } from "@lieshoucloud/contract-api";
+import type { ProfileHomeProps } from "./profile-home";
+import { ClientProfileHome } from "@lieshoucloud/<client>/mobile";
+
+export const PROFILE_HOME: import("react").ComponentType<ProfileHomeProps> = ClientProfileHome;
+export const INDUSTRY_INIT = (api: ApiClient) => {
+  require("@lieshoucloud/<client>/industry").initIotApi(api);
+};
+```
+
+### ⚠️ 跟随项 A2：产品身份待决（本仓）
+`app.json` 的 `expo.name` 仍是 **「物联网云平台」**（仓库由 Pro/IoT 端骨架演进而来），`assets/logo.png`（深蓝 `#005d9a`）被 icon/splash/adaptive 三处引用、`logo-grid.png` 与 `splash-icon.png` 内容重复（md5 一致）。改与不改都会影响 13 个交付仓的打包产物 → **需人拍板**，本轮不动。
 
 ### ⚠️ 跟随项 B：pre-existing 客户标识残留（与本计划无关，但会被 client-guard `--tree` 扫到）
 `app/_layout.tsx` 4 处 + `app/portal.tsx` 1 处（历史提交引入）。按 `--range` 推送不受影响；若该仓接上 `--tree` 门禁会红。建议单独立项清理（`app/_layout.tsx` 那段行业包 `require` 的 try/catch 属旧的同类装配点写法，可一并考虑搬到槽位）。
