@@ -15,14 +15,14 @@ import { Alert } from 'react-native';
 import { type Href, router } from 'expo-router';
 import { AppPaperProvider } from '@lieshoucloud/ui-native/rn';
 
-import { PRIMARY_COLOR } from '../src/config/editions/extra';
+import { INDUSTRY_INIT, PRIMARY_COLOR } from '../src/config/editions/extra';
 
 // API 网关地址（构建期 EXPO_PUBLIC_API_BASE 注入；真机/模拟器必须绝对 URL）
 const API_BASE =
   (process.env.EXPO_PUBLIC_API_BASE as string | undefined)?.replace(/\/+$/, '') ??
   'https://dev.lieshoucloud.huntercat.cn';
 
-// —— contract-api 模块级单例配置（客户包 dwjk/api 等走模块级 request 需要；ApiPort 走实例不受影响）——
+// —— contract-api 模块级单例配置（客户包走模块级 request 需要；ApiPort 走实例不受影响）——
 setBaseUrl(API_BASE);
 setAccessTokenProvider(() => useAuthStore.getState().accessToken);
 setRefreshTokensProvider(async () => {
@@ -56,18 +56,8 @@ const api = createApiClient({
   },
 });
 
-// —— IoT 行业包传输层注入（仅客户仓场景：@lieshoucloud/<client>/industry 存在时注入）——
-// 2026-09 b361024 曾写死 import '@lieshoucloud/dwjk/industry'，违反客户能力注入架构且 generic 编译失败；
-// 改为非字面量 require（Metro 不解析变量路径 → generic/无客户包仓运行时 catch 跳过，客户仓正常注入）。
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const industryMod = require('@lieshoucloud/dwjk/industry') as {
-    initIotApi?: (api: unknown) => void;
-  };
-  industryMod?.initIotApi?.(api);
-} catch {
-  // generic 独立仓 / 非 dwjk 客户仓：无该包 → 跳过（IoT 为客户能力）
-}
+// —— 行业能力传输层注入（客户仓经 editions 槽位提供实现并在其中 init；generic 槽位为 undefined → 自动跳过）——
+INDUSTRY_INIT?.(api);
 
 // core-web storage 端口是同步签名；RN AsyncStorage 异步 → 同步内存缓存 + 异步持久化
 const mem = new Map<string, string>();

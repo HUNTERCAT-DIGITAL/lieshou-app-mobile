@@ -36,7 +36,7 @@ export default function PortalPage() {
       <View style={[styles.card, { backgroundColor: theme.colors.surface }]}>
         <Text style={[styles.featureTitle, { color: theme.colors.onSurface }]}>平台能力</Text>
         {(edition.portal?.features ?? DEFAULT_FEATURES).map((f, i) => (
-          <FeatureRow key={i} icon={FEATURE_ICONS[i] ?? 'check'} text={f.title} sub={f.desc} color={theme.colors.primary} />
+          <FeatureRow key={i} icon={DEFAULT_FEATURE_ICONS[i] ?? 'check'} text={f.title} sub={f.desc} color={theme.colors.primary} />
         ))}
       </View>
 
@@ -83,20 +83,20 @@ function FeatureRow({
   );
 }
 
-/** 功能卡片图标（与功能顺序对应 · legalmind 门户：案件/日程/文书/计时） */
-const FEATURE_ICONS: Array<React.ComponentProps<typeof MaterialCommunityIcons>['name']> = [
-  'folder-open-outline', // 案件管理
-  'calendar-clock-outline', // 日程安排
-  'file-document-outline', // 文书模板
-  'timer-outline', // 计时计费
+/** 缺省功能卡图标（与 DEFAULT_FEATURES 顺序对应；客户注入的 features 不保证条数/语义一致，超出回 'check'） */
+const DEFAULT_FEATURE_ICONS: Array<React.ComponentProps<typeof MaterialCommunityIcons>['name']> = [
+  'clipboard-check-outline', // 待办审批
+  'view-dashboard-outline', // 工作台
+  'account-group-outline', // 通讯录
+  'bell-outline', // 消息通知
 ];
 
 /** 缺省功能（generic 无 portal 注入时兜底 · 通用平台能力） */
 const DEFAULT_FEATURES: { title: string; desc: string }[] = [
-  { title: '设备在线监测', desc: '变电站 / 配电设备实时状态' },
-  { title: '实时告警', desc: '告警推送与值班确认闭环' },
-  { title: '运维工单', desc: '告警转工单 · 派单闭环处置' },
-  { title: '远程控制', desc: '设备远程指令 · 随时随地' },
+  { title: '待办审批', desc: '流程在线流转 · 全程留痕' },
+  { title: '工作台', desc: '按角色聚合业务入口' },
+  { title: '通讯录', desc: '组织架构与成员协同' },
+  { title: '消息通知', desc: '关键事项即时送达' },
 ];
 
 const styles = StyleSheet.create({

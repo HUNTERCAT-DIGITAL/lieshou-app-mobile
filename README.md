@@ -1,7 +1,7 @@
 # lieshou-cloud-mobile · 猎手云移动端(开源)
 
 > 猎手云(开源)的主移动端:Expo ~57(React Native),承载登录 / 工作台 / 客户 / 线索 / 库存 / 记账 / 审批等通用业务。
-> 行业能力与客户定制通过 **Edition + 行业装配点**(`EXPO_PUBLIC_INDUSTRY`)注入,不在本仓内(行业包为闭源商业模块)。
+> 行业能力与客户定制通过 **Edition 装配槽**（`src/config/editions/extra.ts`）注入,不在本仓内(行业包为闭源商业模块)。
 
 <p align="center">
   <img src="https://img.shields.io/badge/Expo-57-4630EB" alt="Expo 57"/>
@@ -30,14 +30,13 @@ pnpm start                                # Expo dev server
 | `pnpm start` | Expo 开发服务器 |
 | `pnpm typecheck` | tsc --noEmit |
 | `pnpm test` | Jest |
-| `pnpm export` | 生产打包 |
+| `pnpm build` | 生产打包（`expo export --platform all`）|
 
 ## 客户/行业装配
 
 本仓只含**通用部分**;行业能力与客户定制经装配点注入:
 
-- `src/config/industry.ts`:`EXPO_PUBLIC_INDUSTRY` 行业装配点(缺省 generic;行业包为闭源商业模块)
-- `src/config/workbench.ts`:角色工作台配置(开源版 generic;行业工作台由行业包扩展)
+- `src/config/editions/extra.ts`:客户能力装配槽(EXTRA_TABS/EXTRA_HIDDEN/BRAND/PORTAL/API_BASE/TENANT_CODE/PRIMARY_COLOR/PROFILE_HOME/INDUSTRY_INIT;客户仓 `deploy:prepare` 生成)
 - 客户薄壳页由客户仓注入(如 `app/(main)/<client>/workspace.tsx`)
 
 ## 共享层升级流程
