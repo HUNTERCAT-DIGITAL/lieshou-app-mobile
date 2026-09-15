@@ -25,7 +25,10 @@ export function getEdition(): EditionConfig {
     brandName: BRAND.name || genericEdition.brandName,
     companyName: BRAND.title || genericEdition.brandName,
     slogan: BRAND.subtitle || genericEdition.slogan,
-    tenantCode: TENANT_CODE || genericEdition.tenantCode,
+    tenantCode:
+      (process.env.EXPO_PUBLIC_TENANT_CODE as string | undefined)?.trim() ||
+      TENANT_CODE ||
+      genericEdition.tenantCode,
     portal: PORTAL ?? genericEdition.portal,
   };
 }
