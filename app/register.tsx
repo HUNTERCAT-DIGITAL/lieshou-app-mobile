@@ -118,7 +118,7 @@ export default function RegisterPage() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.field}>
-          <MaterialCommunityIcons name="cellphone" size={20} color={theme.colors.primary} />
+          <MaterialCommunityIcons name="cellphone" size={20} color={theme.colors.outline} />
           <TextInput
             style={[styles.input, { color: theme.colors.onSurface }]}
             placeholder="手机号"
@@ -132,7 +132,7 @@ export default function RegisterPage() {
         </View>
 
         <View style={styles.field}>
-          <MaterialCommunityIcons name="shield-key-outline" size={20} color={theme.colors.primary} />
+          <MaterialCommunityIcons name="shield-key-outline" size={20} color={theme.colors.outline} />
           <TextInput
             style={[styles.input, { color: theme.colors.onSurface }]}
             placeholder="6 位验证码"
@@ -151,7 +151,7 @@ export default function RegisterPage() {
         </View>
 
         <View style={styles.field}>
-          <MaterialCommunityIcons name="account-outline" size={20} color={theme.colors.primary} />
+          <MaterialCommunityIcons name="account-outline" size={20} color={theme.colors.outline} />
           <TextInput
             style={[styles.input, { color: theme.colors.onSurface }]}
             placeholder="昵称（如：小猎）"
@@ -164,7 +164,7 @@ export default function RegisterPage() {
         </View>
 
         <View style={styles.field}>
-          <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.primary} />
+          <MaterialCommunityIcons name="lock-outline" size={20} color={theme.colors.outline} />
           <TextInput
             style={[styles.input, { color: theme.colors.onSurface }]}
             placeholder="密码（至少 8 位，含字母和数字）"
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
     height: 52,
     marginBottom: 14,
   },
-  input: { flex: 1, fontSize: 15 },
+  input: { flex: 1, fontSize: 15, height: '100%' },
   agreeRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 16 },
   agreeText: { fontSize: 12, flex: 1 },
   error: { color: '#d4380d', fontSize: 13, marginBottom: 12 },
