@@ -24,6 +24,7 @@
 - **上游仓零客户标识**（2026-09-14 起）：行业包只经 `INDUSTRY_INIT(api)` 槽注入，`app/_layout.tsx` 不得 `require('@lieshoucloud/<client>/*')`（旧写法是**字面量** require，Metro 静态解析 → 通用版根本 bundle 不了）；本仓也禁止 import 客户包
 - Commit: Conventional Commits；TS `strict`，不用 any
 - 导航/图标：Tab 图标用 MaterialCommunityIcons 矢量，禁 emoji
+- **iOS 真机联调**（iPad/iPhone）踩坑 + 调试通道 → `docs/ios-device-debug.md`（ATS 覆盖陷阱 / React-Core-prebuilt 下 ip.txt 失效 / headless 签名 / hermes 走阿里云 maven）
 
 ## Submodule 维护纪律（2026-09-10 固化）
 - `open/*` 5 个共享仓，SSH 协议（HTTPS 被网络阻断 TLS 失败）
