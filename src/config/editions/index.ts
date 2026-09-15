@@ -25,6 +25,7 @@ export function getEdition(): EditionConfig {
     brandName: BRAND.name || genericEdition.brandName,
     companyName: BRAND.title || genericEdition.brandName,
     slogan: BRAND.subtitle || genericEdition.slogan,
+    // EXPO_PUBLIC_TENANT_CODE：demo/CI 覆盖用（构建期内联，优先级高于 extra.ts 注入值）——客户构建勿设，否则会静默错绑租户
     tenantCode:
       (process.env.EXPO_PUBLIC_TENANT_CODE as string | undefined)?.trim() ||
       TENANT_CODE ||
