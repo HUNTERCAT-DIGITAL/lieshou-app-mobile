@@ -10,7 +10,9 @@
 
 **关联：** `huntercat-ai-kit/docs/superpowers/plans/2026-09-12-upstream-release-system.md` W3「评估『超仓 `open/*` + `pnpm-workspace.yaml`』是否冗余」即本计划。
 
-**执行状态（2026-09-14）**：Task 0 已完成（`26ac54a` + `54a644d` + 注释补充）——详见「执行记录」。
+**执行状态（2026-09-15）**：**Task 0 + Task 0B 已完成并合入 `main`**（`26ac54a`…`d7994f7`，随发布点 `release-2026-09` 重指）——详见「执行记录」。**Task 1–8 未开始**（拍板 1/2/3 未执行、CI 未换、submodule 未摘），另开分支。⚠️ 升级下游前先做「跟随项 A」（交付仓 prepare 补 `PROFILE_HOME` / `INDUSTRY_INIT`）。
+
+**分支**：`chore/nexus-upstream-2026-09` 已随去客户化部分合入 main；本计划剩余任务重开分支执行。
 
 ---
 

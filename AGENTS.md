@@ -12,14 +12,16 @@
 通用版开源移动端，客户/行业能力经「装配点」注入，业务逻辑上收 `open/core-web`：
 - `app/` expo-router 路由（login + (main) 工作台，导航由 workbench 配置驱动）
 - `src/services/` 业务 API 封装（走 contract-api `request`）；`src/stores/auth` = core-web re-export
-- `open/` submodule：`contract-api`（HTTP 客户端，401 单飞 refresh）、`contract-types`（契约）、`contract-config`（resolveApiBase）、`ui`、`core-web`（业务核心层：features/auth+approval+workbench、ports/api+navigation+storage）
+- `open/` 8 个 submodule，**实际用到 5 个**：`contract-api`（HTTP 客户端，401 单飞 refresh）、`contract-types`（契约）、`contract-config`（resolveApiBase）、`ui-native`（移动端组件，`rn` 子路径，**未在 package.json 声明**，靠 tsconfig paths + workspace 链接兜着）、`core-web`（业务核心层：features/auth+approval+workbench、ports/api+navigation+storage）；`ui` / `hooks` / `i18n` 本仓零 import（纯死重，待清）
 - 端口-适配器：`app/_layout.tsx` `configureCore` 注入 Expo 实现（router/fetch/token）
 - 客户能力装配槽 `src/config/editions/extra.ts`（EXTRA_TABS/EXTRA_HIDDEN/BRAND/PORTAL/API_BASE/TENANT_CODE/PRIMARY_COLOR/PROFILE_HOME/INDUSTRY_INIT），客户仓 deploy:prepare 生成
 
 ## 关键约定
 - 改业务逻辑 → 改 `lieshou-core-web`（上游同源），本仓只做薄壳装配，禁止复制底层代码
 - 客户注入槽位 `editions/extra.ts` 由客户仓 prepare 覆盖（一个部署 = 一个客户）
-- **类型契约**：ClientTab/BrandConfig 在 `@lieshoucloud/core-web`（禁止客户仓 prepare 复制粘贴定义）
+- **类型契约**：ClientTab/BrandConfig 在 `@lieshoucloud/core-web`，EditionPortal 在 `contract-types`（禁止客户仓 prepare 复制粘贴定义）
+- **注入槽契约文件不得放进 `extra.ts`**：`ProfileHomeProps` 落在 `src/config/editions/profile-home.ts`（`extra.ts` 会被 prepare **整份覆盖**，契约放进去等于让生成侧重定义一份）
+- **上游仓零客户标识**（2026-09-14 起）：行业包只经 `INDUSTRY_INIT(api)` 槽注入，`app/_layout.tsx` 不得 `require('@lieshoucloud/<client>/*')`（旧写法是**字面量** require，Metro 静态解析 → 通用版根本 bundle 不了）；本仓也禁止 import 客户包
 - Commit: Conventional Commits；TS `strict`，不用 any
 - 导航/图标：Tab 图标用 MaterialCommunityIcons 矢量，禁 emoji
 
@@ -57,9 +59,14 @@ core-web 已含 18 个 feature（cca4388）：approval/audit/auth/contact/contra
 模式参照 admin-web：services/xx.ts 变薄 re-export + 新测试文件测 ApiPort 透传（全路径带 /api 前缀）。
 
 ## 待办
-- [ ] 推送上一次修复提交（1143e7e）
+- [ ] **交付仓 prepare 补槽**（跟随项 A）：7 个交付仓 `deploy/prepare.mjs` 的 mobile 段仍只生成 `EXTRA_TABS/EXTRA_HIDDEN/BRAND/API_BASE/PRIMARY_COLOR`，缺 `PROFILE_HOME`（编译期 TS2305 硬失败）与 `INDUSTRY_INIT`（静默跳过行业初始化）→ 不同步就不能把 mobile 升到 2026-09-14 之后的发布点
+- [ ] 拍板 `app.json` 产品身份（跟随项 A2）：`expo.name` 仍是「物联网云平台」，`assets/logo.png` 深蓝 `#005d9a` 被 icon/splash/adaptive 三处引用、`logo-grid.png` 与 `splash-icon.png` 内容重复 —— 影响 13 个交付仓产物
+- [ ] 清历史客户残留（跟随项 B）：8 个客户页面 + 25 个提交仍在 git 历史里（工作树已干净），需 filter-repo 另立项
+- [ ] 修 `pnpm lint` pre-existing 红：`babel-transformer.js:21 no-undef __dirname`（`0abf27a`）
 
 ## 关键决策
 - 2026-09: core-web 为业务唯一源，移动端 auth store 仅 re-export
 - 2026-09: 行业版变体（edu/iot/legal-mobile）已废弃收敛回通用仓，行业经 edition 装配槽（extra.ts）注入
 - 2026-09-10: 修复上游回归——API_BASE 占位导出、workbench extraTabs 注入参数、index.tsx hooks 顺序
+- 2026-09-14: 通用仓去客户化（`6f2af12`…`d7994f7`）——客户行业包 `require` 与客户门户兜底功能卡全部移出，改槽位注入；`guard-client-content.mjs --tree` 由 1 处 hard → 0（已合 main）
+- 2026-09-15: 上游依赖改经 Nexus 按版本消费（计划 `docs/superpowers/plans/2026-09-14-upstream-via-nexus.md`）——Task 0/0B 已落，Task 1–8 待做（发布 contract-config/core-web/ui-native + 删 submodule）

@@ -30,7 +30,7 @@ pnpm start                                # Expo dev server
 | `pnpm start` | Expo 开发服务器 |
 | `pnpm typecheck` | tsc --noEmit |
 | `pnpm test` | Jest |
-| `pnpm export` | 生产打包 |
+| `pnpm build` | 生产打包（`expo export --platform all`）|
 
 ## 客户/行业装配
 
