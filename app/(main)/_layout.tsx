@@ -2,7 +2,7 @@
  * 主框架（(main) 组）· 底部 Tab 布局（端自身骨架 · 客户 EXTRA_TABS 驱动）.
  * 登录守卫：未登录访问内部页 → /login（会话恢复完成后再判定，避免初始闪跳）。
  * 客户仓 prepare 生成 extra.ts（EXTRA_TABS 业务 tab）；generic 无 tab → 仅「我的」。
- * 非 tab 路由（拓扑/设备详情等 EXTRA_HIDDEN）不注册 Tabs.Screen → 无 tab 项，可正常路由。
+ * 非 tab 路由（EXTRA_HIDDEN 由客户注入）不注册 Tabs.Screen → 无 tab 项，可正常路由。
  */
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { Redirect, Tabs } from 'expo-router';
@@ -64,7 +64,7 @@ export default function MainLayout() {
           }}
         />
       ))}
-      {/* 非 tab 路由（拓扑/设备详情）：显式注册但隐藏 tab 项 */}
+      {/* 客户注入的非 tab 路由：显式注册但隐藏 tab 项 */}
       {EXTRA_HIDDEN.map((key) => (
         <Tabs.Screen key={key} name={key} options={{ href: null }} />
       ))}

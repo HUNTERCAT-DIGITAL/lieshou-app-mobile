@@ -14,7 +14,7 @@
 - `src/services/` 业务 API 封装（走 contract-api `request`）；`src/stores/auth` = core-web re-export
 - `open/` submodule：`contract-api`（HTTP 客户端，401 单飞 refresh）、`contract-types`（契约）、`contract-config`（resolveApiBase）、`ui`、`core-web`（业务核心层：features/auth+approval+workbench、ports/api+navigation+storage）
 - 端口-适配器：`app/_layout.tsx` `configureCore` 注入 Expo 实现（router/fetch/token）
-- 行业装配点 `EXPO_PUBLIC_INDUSTRY`（generic/edu/legal/iot）；客户 tab 注入 `src/config/editions/extra.ts`（EXTRA_TABS/EXTRA_HIDDEN/API_BASE 占位）
+- 客户能力装配槽 `src/config/editions/extra.ts`（EXTRA_TABS/EXTRA_HIDDEN/BRAND/PORTAL/API_BASE/TENANT_CODE/PRIMARY_COLOR/PROFILE_HOME/INDUSTRY_INIT），客户仓 deploy:prepare 生成
 
 ## 关键约定
 - 改业务逻辑 → 改 `lieshou-core-web`（上游同源），本仓只做薄壳装配，禁止复制底层代码
@@ -36,7 +36,7 @@
 
 ## 当前阶段
 - 2026-09 组合化重构铺开：core-web 已提供 auth/approval/workbench，本地实现持续上收
-- 客户 dwjk（iot）5 tab 由 EXTRA_TABS 注入；web 端 SPA + 同源 API（nginx /api → gateway）
+- 客户 tab 由 EXTRA_TABS 注入（客户仓 prepare 生成）；web 端 SPA + 同源 API（nginx /api → gateway）
 
 ## mobile 上收 core-web 路线图（2026-09-10 评估）
 
