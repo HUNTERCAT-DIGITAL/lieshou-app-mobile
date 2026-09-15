@@ -230,8 +230,11 @@ creator 改为（**搬法**：五个初始值 + `refresh`/`fetchMe`/`logout`/`sw
 
 ```ts
     (set, get) => {
-      /** 落会话 + 同步拉真实 roles（失败仅告警，不阻断登录/注册） */
-      const applyToken = (token: TokenResponse): void => {
+      /** 落会话 + 异步刷新真实 roles（返回 promise：调用方按需 await；失败仅告警，不阻断） */
+      const applyToken = async (token: TokenResponse, label: string): Promise<void> => {
+        // ⚠️ 不要用 `return get().fetchMe().catch(...)`：fetchMe 返回 Promise<CurrentUser>，
+        //    .catch() 会推成 Promise<void | CurrentUser>，与声明的 Promise<void> 不兼容（实测 TS2322）。
+        //    async + try/catch 语义等价：失败吸收、await 后不 reject。
         set({
           accessToken: token.accessToken,
           refreshToken: token.refreshToken,
@@ -239,9 +242,11 @@ creator 改为（**搬法**：五个初始值 + `refresh`/`fetchMe`/`logout`/`sw
           isAuthenticated: true,
           availableTenants: token.availableTenants ?? [],
         });
-        get()
-          .fetchMe()
-          .catch((e) => console.warn('[core-web] fetchMe after auth failed:', e));
+        try {
+          await get().fetchMe();
+        } catch (e) {
+          console.warn(`[core-web] fetchMe after ${label} failed:`, e);
+        }
       };
 
       return {
@@ -251,20 +256,23 @@ creator 改为（**搬法**：五个初始值 + `refresh`/`fetchMe`/`logout`/`sw
         isAuthenticated: false,
         availableTenants: [],
 
+        // ⚠️ 登录即导航的三个 action 必须 await applyToken：改动前 login 就是 `await get().fetchMe()`，
+        //    丢掉 await 会让调用方在 roles 仍是占位 ['USER'] 时导航（桌面端菜单按 roles 裁剪且 memo 不重算 → 菜单消失）。
         login: async (username, password, tenantCode) => {
-          applyToken(await loginApi({ username, password, tenantCode }));
+          await applyToken(await loginApi({ username, password, tenantCode }), 'login');
         },
 
         register: async (req) => {
-          applyToken(await registerApi(req));
+          await applyToken(await registerApi(req), 'register');
         },
 
         loginWithCode: async (channel, target, code, tenantCode) => {
-          applyToken(await loginWithCodeApi(tenantCode, channel, target, code));
+          await applyToken(await loginWithCodeApi(tenantCode, channel, target, code), 'loginWithCode');
         },
 
         // refresh / fetchMe / logout / switchTenant：逐字保留原实现，不在此重复粘贴
-        setSession: (token) => applyToken(token),
+        // setSession 刻意**不** await（与改动前一致；勿"顺手改一致"）
+        setSession: (token) => void applyToken(token, 'setSession'),
       };
     },
 ```
@@ -274,7 +282,21 @@ creator 改为（**搬法**：五个初始值 + `refresh`/`fetchMe`/`logout`/`sw
 ```bash
 cd open/core-web && pnpm test -- src/features/auth/auth.store.test.ts && pnpm typecheck
 ```
-Expected: 全部 PASS（含既有 login/logout/switchTenant/refresh/rehydrate 用例），`tsc --noEmit` 无错
+Expected: 全部 PASS（既有 9 个 + 新增 4 个 + 3 个 deferred-mock 等待语义用例 + setSession 非等待用例），`tsc --noEmit` 无错。
+
+**必补的等待语义用例**（现有 mock 同 microtask resolve，抓不到 await 被丢掉的回归）：
+
+```ts
+it('await login() 返回时真实 roles 已落盘（fetchMe 慢于一次微任务）', async () => {
+  vi.mocked(loginApi).mockResolvedValue(token);
+  vi.mocked(fetchCurrentUser).mockImplementation(
+    () => new Promise((r) => setTimeout(() => r(realUser), 10)),
+  );
+  await useAuthStore.getState().login('alice', 'pw');
+  expect(useAuthStore.getState().user?.roles).toEqual(['ADMIN', 'approval:approve']);
+});
+```
+（`register` / `loginWithCode` 各写一份同形状的；另加一条"setSession 不等待"的对称断言）
 
 - [ ] **Step 5: 提交**
 
