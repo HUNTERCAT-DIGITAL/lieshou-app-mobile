@@ -41,5 +41,5 @@ export const PRIMARY_COLOR: string = "#1677ff";
 /** 个人驾驶舱：客户仓 prepare 注入实现；generic 回落端默认卡片 */
 export const PROFILE_HOME: ComponentType<ProfileHomeProps> | undefined = undefined;
 
-/** 行业能力传输层初始化（客户仓 prepare 注入实现；generic 槽位为 undefined，调用侧自动跳过） */
+/** 行业能力初始化（客户仓 prepare 注入实现，传输层接线/能力注册由实现内部自理；generic 槽位为 undefined，调用侧自动跳过） */
 export const INDUSTRY_INIT: ((api: ApiClient) => void) | undefined = undefined;

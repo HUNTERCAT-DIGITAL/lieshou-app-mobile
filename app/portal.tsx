@@ -36,7 +36,7 @@ export default function PortalPage() {
       <View style={[styles.card, { backgroundColor: theme.colors.surface }]}>
         <Text style={[styles.featureTitle, { color: theme.colors.onSurface }]}>平台能力</Text>
         {(edition.portal?.features ?? DEFAULT_FEATURES).map((f, i) => (
-          <FeatureRow key={i} icon={FEATURE_ICONS[i] ?? 'check'} text={f.title} sub={f.desc} color={theme.colors.primary} />
+          <FeatureRow key={i} icon={DEFAULT_FEATURE_ICONS[i] ?? 'check'} text={f.title} sub={f.desc} color={theme.colors.primary} />
         ))}
       </View>
 
@@ -83,8 +83,8 @@ function FeatureRow({
   );
 }
 
-/** 功能卡片图标（与功能顺序对应） */
-const FEATURE_ICONS: Array<React.ComponentProps<typeof MaterialCommunityIcons>['name']> = [
+/** 缺省功能卡图标（与 DEFAULT_FEATURES 顺序对应；客户注入的 features 不保证条数/语义一致，超出回 'check'） */
+const DEFAULT_FEATURE_ICONS: Array<React.ComponentProps<typeof MaterialCommunityIcons>['name']> = [
   'clipboard-check-outline', // 待办审批
   'view-dashboard-outline', // 工作台
   'account-group-outline', // 通讯录

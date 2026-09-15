@@ -61,5 +61,5 @@ core-web 已含 18 个 feature（cca4388）：approval/audit/auth/contact/contra
 
 ## 关键决策
 - 2026-09: core-web 为业务唯一源，移动端 auth store 仅 re-export
-- 2026-09: 行业版变体（edu/iot/legal-mobile）已废弃收敛回通用仓，行业经 env + edition 装配
+- 2026-09: 行业版变体（edu/iot/legal-mobile）已废弃收敛回通用仓，行业经 edition 装配槽（extra.ts）注入
 - 2026-09-10: 修复上游回归——API_BASE 占位导出、workbench extraTabs 注入参数、index.tsx hooks 顺序
