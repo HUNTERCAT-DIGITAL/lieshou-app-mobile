@@ -22,21 +22,16 @@ import {
 } from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useRouter, type Href } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useAuthStore } from '@lieshoucloud/core-web';
 import { request } from '@lieshoucloud/contract-api';
 import type { TokenResponse } from '@lieshoucloud/contract-types/business/auth';
 import { useTheme, STATUS_COLORS } from '@lieshoucloud/ui-native/rn';
 
 import { getEdition } from '../src/config/editions';
-import { EXTRA_TABS } from '../src/config/editions/extra';
+import { homeHref } from '../src/navigation/home';
 
 const REMEMBER_KEY = 'lieshoucloud:login:remember';
-
-/** 登录后首页：业务 tab 首个（客户）或主框架（generic） */
-function homeHref(): Href {
-  return (EXTRA_TABS[0]?.href as Href) ?? '/(main)';
-}
 
 interface Remembered {
   username: string;
