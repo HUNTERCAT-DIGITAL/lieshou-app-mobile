@@ -60,7 +60,8 @@ core-web 已含 18 个 feature（cca4388）：approval/audit/auth/contact/contra
 
 ## 待办
 - [ ] **交付仓 prepare 补槽**（跟随项 A）：7 个交付仓 `deploy/prepare.mjs` 的 mobile 段仍只生成 `EXTRA_TABS/EXTRA_HIDDEN/BRAND/API_BASE/PRIMARY_COLOR`，缺 `PROFILE_HOME`（编译期 TS2305 硬失败）与 `INDUSTRY_INIT`（静默跳过行业初始化）→ 不同步就不能把 mobile 升到 2026-09-14 之后的发布点
-- [ ] 拍板 `app.json` 产品身份（跟随项 A2）：`expo.name` 仍是「物联网云平台」，`assets/logo.png` 深蓝 `#005d9a` 被 icon/splash/adaptive 三处引用、`logo-grid.png` 与 `splash-icon.png` 内容重复 —— 影响 13 个交付仓产物
+- [x] `app.json` 产品身份：`expo.name` 统一为「猎手云」（2026-09-15，原 IoT 端骨架遗留的「物联网云平台」）
+- [ ] 品牌图资产（跟随项 A2，仍未拍板）：`assets/logo.png` 深蓝 `#005d9a` 被 icon/splash/adaptive 三处引用、`logo-grid.png` 与 `splash-icon.png` 内容重复 —— 影响 13 个交付仓产物
 - [ ] 清历史客户残留（跟随项 B）：8 个客户页面 + 25 个提交仍在 git 历史里（工作树已干净），需 filter-repo 另立项
 - [ ] 修 `pnpm lint` pre-existing 红：`babel-transformer.js:21 no-undef __dirname`（`0abf27a`）
 
