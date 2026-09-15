@@ -809,6 +809,7 @@ import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -844,10 +845,28 @@ export default function RegisterPage() {
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  // 键盘高度（Android 15+ edge-to-edge 下窗口不再 resize，需手动让出；对齐 app/login.tsx）
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
 
   useEffect(() => {
     if (isAuthenticated) router.replace(homeHref());
   }, [router, isAuthenticated]);
+
+  useEffect(() => {
+    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const show = Keyboard.addListener(showEvt, (e) => setKeyboardHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener(hideEvt, () => setKeyboardHeight(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+
+  // 发码错误同步（hook 内部 setError → 下一次 render 才可见，不能在 await 之后直读 code.error）
+  useEffect(() => {
+    if (code.error) setError(code.error);
+  }, [code.error]);
 
   async function handleSendCode(): Promise<void> {
     if (!/^1\d{10}$/.test(phone.trim())) {
@@ -856,7 +875,6 @@ export default function RegisterPage() {
     }
     setError('');
     await code.send(phone.trim());
-    if (code.error) setError(code.error);
   }
 
   async function handleRegister(): Promise<void> {
@@ -900,7 +918,7 @@ export default function RegisterPage() {
 
       <ScrollView
         style={[styles.formArea, { backgroundColor: theme.colors.surface }]}
-        contentContainerStyle={styles.formContent}
+        contentContainerStyle={[styles.formContent, { paddingBottom: keyboardHeight + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.field}>
