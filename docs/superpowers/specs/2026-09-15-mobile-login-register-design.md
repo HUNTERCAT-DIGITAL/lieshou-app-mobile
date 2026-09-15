@@ -110,11 +110,16 @@ export function useSendCode(opts: { channel: CodeChannel; purpose: CodePurpose }
 - 底部：「已有账号？去登录」→ `/login`。
 
 **错误码 → 文案**（取自 `framework-service/UserService` 与 `AuthService` 实际抛出的 `errorCode`）
+> ⚠️ **真码只在 `message` 里**：注册/登录的上游业务错误会被包成 `{"error":"INVALID_CREDENTIALS","message":"<真码>"}`
+> （`framework-auth AuthService` 用 `new BadCredentialsException(e.errorCode(), e)`，`auth-services AuthController` 统一成 INVALID_CREDENTIALS）。
+> 因此解析必须与 admin-web `src/utils/loginErrorMessage.ts` 同款：**先从 `message` 抓大写码 token，再退 `e.code`**；只读 `e.code` 的映射等于全是死代码。
 
 | 错误码 | 文案 |
 |---|---|
 | `REGISTER_CODE_REQUIRED` | 请先获取验证码 |
-| `INVALID_CODE` | 验证码错误或已过期 |
+| `CODE_NOT_FOUND` / `CODE_MISMATCH` | 验证码错误或已过期 |
+| `CODE_EXPIRED` | 验证码已过期，请重新获取 |
+| `INVALID_CODE` | 验证码错误或已过期（**旧文档残留码，后端实际不返回**，保留兼容） |
 | `SEND_TOO_FREQUENT` | 发送过于频繁，请稍后再试 |
 | `USERNAME_TAKEN` / `PHONE_TAKEN` | 该手机号已注册，可直接登录 |
 | `WEAK_PASSWORD` | 密码至少 8 位且包含字母和数字 |

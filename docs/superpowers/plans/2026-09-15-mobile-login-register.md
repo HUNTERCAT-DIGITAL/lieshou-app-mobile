@@ -350,7 +350,8 @@ describe('useSendCode', () => {
     expect(result.current.seconds).toBe(SEND_CODE_COOLDOWN_SECONDS - 1);
 
     act(() => {
-      vi.advanceTimersByTime((SEND_CODE_COOLDOWN_SECONDS - 2) * 1000);
+      // 累计 60s：实现是 t=60s 才归零（序列 60,59,…,1,0），写成 (60-2) 只走 59s 会必红
+      vi.advanceTimersByTime((SEND_CODE_COOLDOWN_SECONDS - 1) * 1000);
     });
     expect(result.current.seconds).toBe(0);
   });
@@ -386,7 +387,7 @@ describe('useSendCode', () => {
 - [ ] **Step 2: 跑测试确认失败**
 
 ```bash
-cd open/core-web && pnpm test -- src/features/auth/useSendCode.test.ts
+cd open/core-web && NODE_ENV=test pnpm test -- src/features/auth/useSendCode.test.ts
 ```
 Expected: FAIL —— 找不到模块 `./useSendCode`
 
@@ -468,7 +469,7 @@ export * from './features/auth/useSendCode';
 - [ ] **Step 5: 跑测试确认通过**
 
 ```bash
-cd open/core-web && pnpm test -- src/features/auth/useSendCode.test.ts && pnpm typecheck
+cd open/core-web && NODE_ENV=test pnpm test -- src/features/auth/useSendCode.test.ts && pnpm typecheck
 ```
 Expected: 3 个用例 PASS
 
@@ -588,17 +589,48 @@ describe('validateRegisterForm', () => {
     expect(validateRegisterForm({ ...ok, agreed: false })).toBe('请先阅读并同意用户协议'));
 });
 
-describe('describeAuthError（后端 errorCode → 中文文案）', () => {
-  it('USERNAME_TAKEN / PHONE_TAKEN → 引导去登录', () => {
-    const e = Object.assign(new Error('用户名已被占用'), { code: 'USERNAME_TAKEN' });
+describe('describeAuthError（真码藏在 message 或 e.code）', () => {
+  it('message 是裸码（注册链路实际形态）：USERNAME_TAKEN → 引导去登录', () => {
+    const e = Object.assign(new Error('USERNAME_TAKEN'), { code: 'INVALID_CREDENTIALS' });
+    expect(describeAuthError(e)).toBe('该手机号已注册，可直接登录');
+  });
+  it('PHONE_TAKEN 同样映射（不能只测 USERNAME_TAKEN）', () => {
+    const e = Object.assign(new Error('PHONE_TAKEN'), { code: 'INVALID_CREDENTIALS' });
     expect(describeAuthError(e)).toBe('该手机号已注册，可直接登录');
   });
   it('WEAK_PASSWORD → 密码口径文案', () => {
-    const e = Object.assign(new Error('密码至少 8 位且包含字母和数字'), { code: 'WEAK_PASSWORD' });
+    const e = Object.assign(new Error('WEAK_PASSWORD'), { code: 'INVALID_CREDENTIALS' });
     expect(describeAuthError(e)).toBe('密码至少 8 位且包含字母和数字');
+  });
+  it('「上游业务错误：<码>」形态也能抓出码', () => {
+    const e = Object.assign(new Error('上游业务错误：SEND_TOO_FREQUENT'), { code: 'SERVICE_UNAVAILABLE' });
+    expect(describeAuthError(e)).toBe('发送过于频繁，请稍后再试');
+  });
+  it('CODE_MISMATCH / CODE_EXPIRED 走验证码文案', () => {
+    expect(describeAuthError(new Error('CODE_MISMATCH'))).toBe('验证码错误或已过期');
+    expect(describeAuthError(new Error('CODE_EXPIRED'))).toBe('验证码已过期，请重新获取');
+  });
+  it('message 无码时退到 e.code（如 REGISTER_CODE_REQUIRED 直接作为 error 返回）', () => {
+    const e = Object.assign(new Error('发送失败'), { code: 'REGISTER_CODE_REQUIRED' });
+    expect(describeAuthError(e)).toBe('请先获取验证码');
   });
   it('未知错误 → 透传 message', () => expect(describeAuthError(new Error('boom'))).toBe('boom'));
   it('非 Error → 兜底文案', () => expect(describeAuthError(null)).toBe('操作失败，请重试'));
+});
+
+describe('validateRegisterForm 的校验顺序（多违规时给出第一条）', () => {
+  it('手机号 + 验证码 + 密码都违规 → 报手机号', () => {
+    expect(validateRegisterForm({ ...ok, phone: '1', code: '1', password: '1' })).toBe('请输入正确的手机号');
+  });
+  it('手机号合规但验证码 + 密码违规 → 报验证码', () => {
+    expect(validateRegisterForm({ ...ok, code: '1', password: '1' })).toBe('请输入 6 位验证码');
+  });
+  it('昵称与密码都违规 → 先报昵称（昵称校验在密码之前）', () => {
+    expect(validateRegisterForm({ ...ok, nickname: '', password: '1' })).toBe('请输入昵称');
+  });
+  it('只有协议未勾 → 报协议（顺序最后）', () => {
+    expect(validateRegisterForm({ ...ok, agreed: false })).toBe('请先阅读并同意用户协议');
+  });
 });
 ```
 
@@ -643,26 +675,41 @@ export function validateRegisterForm(v: RegisterFormValues): string | null {
   return null;
 }
 
-/** 后端 errorCode → 用户可读文案（未知码透传 message） */
+/** 后端错误 → 用户可读文案。
+ *  ⚠️ 关键事实（实测 + 源码核对）：注册/登录链路上游业务错误会被包成
+ *  `{"error":"INVALID_CREDENTIALS","message":"<真码>"}`（framework-auth AuthService 用
+ *  `new BadCredentialsException(e.errorCode(), e)`，auth-services AuthController 再统一成
+ *  INVALID_CREDENTIALS）→ **真码只出现在 `message` 里**，`e.code` 恒为包装码。
+ *  故与 admin-web 的 `src/utils/loginErrorMessage.ts` 同款：先从 message 抓大写码 token，再退 e.code。 */
+const AUTH_CODE_MESSAGES: Record<string, string> = {
+  // 注册/建号（framework-service/UserService）
+  USERNAME_TAKEN: '该手机号已注册，可直接登录',
+  PHONE_TAKEN: '该手机号已注册，可直接登录',
+  WEAK_PASSWORD: '密码至少 8 位且包含字母和数字',
+  TENANT_NOT_FOUND: '租户不存在，请联系管理员',
+  REGISTER_CODE_REQUIRED: '请先获取验证码',
+  // 验证码（framework-service/VerificationService：真码是 CODE_*，文档注解里的 INVALID_CODE 是残留）
+  CODE_NOT_FOUND: '验证码错误或已过期',
+  CODE_MISMATCH: '验证码错误或已过期',
+  CODE_EXPIRED: '验证码已过期，请重新获取',
+  INVALID_CODE: '验证码错误或已过期',
+  // 限频
+  SEND_TOO_FREQUENT: '发送过于频繁，请稍后再试',
+  RATE_LIMITED: '操作过于频繁，请稍后再试',
+};
+
+/** 真码可能藏在 message（裸码或「上游业务错误：<码>」），命中映射表优先，其次 e.code */
+function resolveAuthCode(e: unknown): string {
+  const message = e instanceof Error ? e.message : '';
+  const tokens = message ? message.match(/\b[A-Z][A-Z0-9_]{3,}\b/g) : null;
+  const known = tokens?.find((code) => code in AUTH_CODE_MESSAGES);
+  return known ?? (e as { code?: string } | null | undefined)?.code ?? '';
+}
+
 export function describeAuthError(e: unknown): string {
-  const code = (e as { code?: string } | null | undefined)?.code;
-  switch (code) {
-    case 'USERNAME_TAKEN':
-    case 'PHONE_TAKEN':
-      return '该手机号已注册，可直接登录';
-    case 'REGISTER_CODE_REQUIRED':
-      return '请先获取验证码';
-    case 'INVALID_CODE':
-      return '验证码错误或已过期';
-    case 'SEND_TOO_FREQUENT':
-      return '发送过于频繁，请稍后再试';
-    case 'WEAK_PASSWORD':
-      return '密码至少 8 位且包含字母和数字';
-    case 'TENANT_NOT_FOUND':
-      return '租户不存在，请联系管理员';
-    default:
-      return e instanceof Error && e.message ? e.message : '操作失败，请重试';
-  }
+  const mapped = AUTH_CODE_MESSAGES[resolveAuthCode(e)];
+  if (mapped) return mapped;
+  return e instanceof Error && e.message ? e.message : '操作失败，请重试';
 }
 ```
 
@@ -671,7 +718,7 @@ export function describeAuthError(e: unknown): string {
 ```bash
 cd mobile && pnpm jest src/auth/__tests__/validation.test.ts
 ```
-Expected: 12 个用例 PASS
+Expected: 全部用例 PASS（isStrongPassword 4 + validateRegisterForm 7 + describeAuthError 8 + 顺序 4 = 23）
 
 - [ ] **Step 5: 提交**
 
@@ -832,6 +879,8 @@ export default function RegisterPage() {
       });
       router.replace(homeHref());
     } catch (e) {
+      // 网络/超时类错误由 transport 保证已是中文（contract-api 抛 ApiError('NETWORK_ERROR'|'TIMEOUT')，
+      // message 形如「网络请求失败，请检查网络后重试（…）」）→ describeAuthError 的默认分支透传即可，无需额外分支。
       setError(describeAuthError(e));
     } finally {
       setSubmitting(false);
@@ -1008,6 +1057,50 @@ git commit -m "feat(mobile): 注册页（手机号 + 验证码 · 注册即登�
 
 **Files:**
 - Modify: `mobile/app/login.tsx`
+
+- [ ] **Step 0: 补登录侧错误码（否则登录页把英文码直出给用户）**
+
+`src/auth/validation.ts` 的 `AUTH_CODE_MESSAGES` 追加（admin-web `loginErrorMessage.ts` 同款），并让真码优先于包装码：
+
+```ts
+  // 登录侧（framework-auth）：注意 INVALID_CREDENTIALS/BAD_CREDENTIALS 是**包装码**，
+  // 复合 message（如 "INVALID_CREDENTIALS: USERNAME_TAKEN"）里若被先命中会盖掉真码 → 见 resolveAuthCode
+  INVALID_CREDENTIALS: '账号或密码错误',
+  BAD_CREDENTIALS: '账号或密码错误',
+  USER_NOT_FOUND: '账号不存在',
+  ACCOUNT_DISABLED: '账号已停用，请联系管理员',
+  ACCOUNT_LOCKED: '账号已锁定，请联系管理员',
+```
+
+```ts
+/** 包装码：只在没有更具体的真码时才采用 */
+const WRAPPER_CODES = new Set(['INVALID_CREDENTIALS', 'BAD_CREDENTIALS', 'SERVICE_UNAVAILABLE']);
+
+function resolveAuthCode(e: unknown): string {
+  const message = e instanceof Error ? e.message : '';
+  const tokens = message ? message.match(/\b[A-Z][A-Z0-9_]{3,}\b/g) : null;
+  const known = tokens?.filter((code) => code in AUTH_CODE_MESSAGES) ?? [];
+  const specific = known.find((code) => !WRAPPER_CODES.has(code));
+  return specific ?? known[0] ?? (e as { code?: string } | null | undefined)?.code ?? '';
+}
+```
+
+配套用例（`src/auth/__tests__/validation.test.ts`）：
+
+```ts
+  it('账号密码错 → 中文文案（不再直出 INVALID_CREDENTIALS）', () => {
+    expect(describeAuthError(Object.assign(new Error('INVALID_CREDENTIALS'), { code: 'INVALID_CREDENTIALS' }))).toBe(
+      '账号或密码错误',
+    );
+  });
+  it('复合 message 里真码优先于包装码（不被 INVALID_CREDENTIALS 截胡）', () => {
+    expect(describeAuthError(new Error('INVALID_CREDENTIALS: USERNAME_TAKEN'))).toBe('该手机号已注册，可直接登录');
+  });
+```
+
+顺带修 Task 4 复核提的两处 nit（都在 `src/auth/`）：
+1. `AUTH_CODE_MESSAGES` 上方加 `// ponytail: 键必须是业务专属码，勿加 CODE/TOKEN/TIMEOUT 这类通用英文大写词——中文 message 里出现该词会误映射`;
+2. 把用例名 `只有协议未勾 → 报协议（顺序最后）` 改成 `只有协议未勾 → 报协议`（原名夸大了保证：它证不了"在最后"，只证"多违规时不掩盖协议错误"），或补一条 `expect(validateRegisterForm({ ...ok, phone: '1', agreed: false })).toBe('请输入正确的手机号')`。
 
 - [ ] **Step 1: 三处裸 `request()` 换成共享层**
 
