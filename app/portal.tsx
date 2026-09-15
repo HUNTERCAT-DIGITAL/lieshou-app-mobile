@@ -91,6 +91,7 @@ const FEATURE_ICONS: Array<React.ComponentProps<typeof MaterialCommunityIcons>['
   'bell-outline', // 消息通知
 ];
 
+/** 缺省功能（generic 无 portal 注入时兜底 · 通用平台能力） */
 const DEFAULT_FEATURES: { title: string; desc: string }[] = [
   { title: '待办审批', desc: '流程在线流转 · 全程留痕' },
   { title: '工作台', desc: '按角色聚合业务入口' },
