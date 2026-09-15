@@ -35,6 +35,7 @@
 
 - 服务端 `auth.register.allow-open-register` **默认 false** → 注册**必须带 code**（否则 `REGISTER_CODE_REQUIRED`）。
 - demo 环境验证码由 `DevCodeSender` **打日志**（logger `DEV-CODE`；user-services 若未配阿里云短信同理）→ 验收时从后端日志取码。
+- ⚠️ **demo 租户错配（已实测）**：模板仓 `src/config/editions/extra.ts`（prepare 生成）里 `TENANT_CODE = 'template'`，而 demo 库只有一个租户 `default`（`POST /api/auth/tenant-options` 实测）→ app 直连会 `TENANT_NOT_FOUND`（此前真机登录报错的真因）。故本设计增加 `EXPO_PUBLIC_TENANT_CODE` 覆盖（对齐 `EXPO_PUBLIC_API_BASE` 既有口径），demo 以 `EXPO_PUBLIC_TENANT_CODE=default` 运行；长期正解是让交付/模板的客户名与真实租户码一致（另提）。
 - 版别开关（与 web 同一口径）：
   - `edition.login.registerPath` 非空 ⇒ 登录页展示「注册账号」入口（native 固定跳 `/register`）
   - `edition.tenantCode`（缺省 `default`）⇒ 注册/登录的租户
@@ -62,7 +63,9 @@ register.tsx (表单)
 | `open/core-web/src/features/auth/useSendCode.ts`（新） | 发码 + 60s 倒计时 + 冷却；处理 `SEND_TOO_FREQUENT`（读到 429/错误码时用本地冷却） |
 | `mobile/app/register.tsx`（新） | 注册页（见 §6） |
 | `mobile/app/login.tsx` | ①「注册账号」入口（`edition.login.registerPath` 非空才渲染）②三处裸 `request()` 换共享层（`sendCode`/`resetPassword` 用 `auth.api`，`/login/code` 用 store 的 `loginWithCode`）③发码逻辑换 `useSendCode` |
-| `mobile/src/config/editions/index.ts` | generic 默认版别开 `login.registerPath = '/register'`（客户版别可覆盖） |
+| `mobile/src/config/editions/generic.ts` | generic 默认版别开 `login.registerPath='/register'`（客户可覆盖为关） |
+| `mobile/src/config/editions/index.ts` | `getEdition()` 支持 `EXPO_PUBLIC_TENANT_CODE` 覆盖（demo 租户 ≠ 模板占位客户名时用） |
+| `mobile/src/navigation/home.ts`（新） | `homeHref()` 从 `login.tsx` 抽出（登录/注册共用，避免复制） |
 
 接口签名（实现按此写）：
 
