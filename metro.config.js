@@ -45,18 +45,29 @@ if (fs.existsSync(clientRoot)) {
   }
 }
 
-// 3b. 客户包 react 系列强制重写为本仓副本（2026-09）：客户包文件在
-//     ../packages/<client>/src，层级查找会向上命中 delivery 根 node_modules 的
-//     react@19.0.0（admin-web 生态）→ 双 React 白屏。extraNodeModules 是层级查找
-//     兜底（已命中则不走），故用 resolver.alias 强制重写（alias 优先于层级查找）。
-//     取代 build 脚本的「移走 delivery 根 node_modules」隔离 hack（dev server 不能隔离）。
-config.resolver.alias = {
-  ...(config.resolver.alias ?? {}),
-  react: path.join(projectRoot, 'node_modules/react'),
-  'react-dom': path.join(projectRoot, 'node_modules/react-dom'),
-  'react/jsx-runtime': path.join(projectRoot, 'node_modules/react/jsx-runtime'),
-  'react/jsx-dev-runtime': path.join(projectRoot, 'node_modules/react/jsx-dev-runtime'),
-  'react-native': path.join(projectRoot, 'node_modules/react-native'),
+// 3b. react / react-native 强制单副本（2026-09-15 修）：
+//     open/* 各 workspace 包自带 node_modules（react / react-native / react-native-paper
+//     各一份），层级查找会命中它们 → 双 React 副本 → 运行时报
+//     "TypeError: property is not writable"（Hermes），主框架白屏。
+//     ⚠️ 原先这里用 config.resolver.alias —— 但 metro-resolver@0.84 没有 alias 选项，
+//     该配置被静默忽略（死代码）。改用官方 resolveRequest：把 origin 指向本仓根，
+//     让 react / react-native 及其子路径都从本仓 node_modules 解析。
+const FORCED = new Set(
+  Object.keys(require('./package.json').dependencies).filter((n) => !n.startsWith('@lieshoucloud/')),
+);
+const isForced = (name) =>
+  FORCED.has(name) || [...FORCED].some((f) => name.startsWith(f + '/'));
+
+const _resolveRequest = config.resolver.resolveRequest;
+config.resolver.resolveRequest = (context, moduleName, platform) => {
+  if (isForced(moduleName)) {
+    return (context.resolveRequest ?? _resolveRequest)(
+      { ...context, originModulePath: path.join(projectRoot, 'index.js') },
+      moduleName,
+      platform,
+    );
+  }
+  return (context.resolveRequest ?? _resolveRequest)(context, moduleName, platform);
 };
 
 // 3. 层级查找保持开启（默认）：pnpm 把包的传递依赖符号链接在
